@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>FoodLens 食品翻譯</title>
+
+<style>
+
+body{
+font-family:-apple-system;
+text-align:center;
+background:#f4f4f4;
+margin:0;
+padding:20px;
+}
+
+h1{
+font-size:28px;
+}
+
+video{
+width:95%;
+max-width:420px;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+button{
+margin-top:15px;
+padding:14px 30px;
+font-size:18px;
+background:#ff6a00;
+color:white;
+border:none;
+border-radius:10px;
+}
+
+#result{
+margin-top:20px;
+font-size:20px;
+background:white;
+padding:15px;
+border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🍜 FoodLens 食品翻譯</h1>
+
+<video id="video" autoplay playsinline></video>
+
+<br>
+
+<button onclick="capture()">📷 拍照翻譯</button>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<div id="result">
+請對準食品包裝拍照
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+<script>
+
+const video = document.getElementById("video");
+
+navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})
+.then(stream=>{
+video.srcObject = stream;
+});
+
+function capture(){
+
+document.getElementById("result").innerHTML="🔍 辨識文字中...";
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = video.videoWidth;
+canvas.height = video.videoHeight;
+
+ctx.drawImage(video,0,0);
+
+Tesseract.recognize(
+canvas,
+"jpn+kor+eng+tha+vie+chi_sim"
+).then(({data:{text}})=>{
+
+translateFood(text);
+
+});
+
+}
+
+function translateFood(text){
+
+document.getElementById("result").innerHTML="🌏 翻譯中...";
+
+fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=auto|zh-TW")
+.then(res=>res.json())
+.then(data=>{
+
+let translated=data.responseData.translatedText;
+
+document.getElementById("result").innerHTML=
+
+"<b>辨識文字</b><br>"+text+
+"<hr><b>翻譯結果</b><br>"+translated;
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
